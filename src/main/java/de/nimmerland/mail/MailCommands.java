@@ -36,6 +36,11 @@ public final class MailCommands {
                                             StringArgumentType.getString(ctx, "player"), "");
                                     return 1;
                                 })))
+                .then(Commands.literal("scheduled")
+                        .executes(ctx -> {
+                            MailService.sendScheduledList(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        }))
                 .then(admin()));
 
         // Console-friendly mass mail (text only, or with the item you hold). For items from several

@@ -75,21 +75,21 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         style(subjectBox);
         addRenderableWidget(subjectBox);
 
-        bodyBox = new NimmTextArea(font, leftPos + 8, topPos + 68, 278, menu.operator ? 34 : 52,
+        bodyBox = new NimmTextArea(font, leftPos + 8, topPos + 68, 278, 34,
                 Component.translatable("nimm_mail.compose.body_hint"), Component.translatable("nimm_mail.compose.body"));
         bodyBox.setCharacterLimit(Mail.MAX_BODY);
         bodyBox.setValue(oldBody);
         addRenderableWidget(bodyBox);
 
-        if (menu.operator) {
-            sendAtBox = new EditBox(font, leftPos + 72, topPos + 120, 122, 10, Component.translatable("nimm_mail.compose.send_at"));
+        {
+            sendAtBox = new EditBox(font, leftPos + 72, topPos + 120, menu.operator ? 122 : 218, 10, Component.translatable("nimm_mail.compose.send_at"));
             sendAtBox.setMaxLength(32);
             sendAtBox.setValue(oldAt);
             sendAtBox.setHint(Component.translatable("nimm_mail.compose.send_at_hint"));
             sendAtBox.setTooltip(Tooltip.create(Component.translatable("nimm_mail.compose.send_at_tooltip")));
             style(sendAtBox);
             addRenderableWidget(sendAtBox);
-            repeatBtn = addRenderableWidget(new NimmButton(leftPos + 206, topPos + 116, 88, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
+            if (menu.operator) repeatBtn = addRenderableWidget(new NimmButton(leftPos + 206, topPos + 116, 88, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
                 repeat = (repeat + 1) % 3;
                 updateRepeat();
             }));
@@ -289,7 +289,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         g.drawString(font, Component.translatable("nimm_mail.compose.to"), 10, 32, Ui.TEXT_SOFT, false);
         g.drawString(font, Component.translatable("nimm_mail.compose.subject"), 10, 52, Ui.TEXT_SOFT, false);
-        if (menu.operator) {
+        {
             g.blitSprite(InboxScreen.CLOCK, 10, 120, 9, 9);
             g.drawString(font, Component.translatable("nimm_mail.compose.send_at"), 22, 121, Ui.TEXT_SOFT, false);
         }

@@ -14,6 +14,7 @@ public final class MailConfig {
     public static final ModConfigSpec.BooleanValue PLAYERS_CAN_ATTACH_ITEMS;
     public static final ModConfigSpec.BooleanValue LOG_TO_FILE;
     public static final ModConfigSpec.IntValue SYNC_LIMIT;
+    public static final ModConfigSpec.IntValue PLAYER_MAX_SCHEDULED;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED_ITEMS;
 
     static {
@@ -33,6 +34,9 @@ public final class MailConfig {
                 .defineListAllowEmpty("blockedItems", List.of(), () -> "", o -> o instanceof String);
         LOG_TO_FILE = b.comment("Write every sent mail (sender, recipients, items) to logs/nimm-mail.log for staff.")
                 .define("logToFile", true);
+        PLAYER_MAX_SCHEDULED = b.comment("How many scheduled (send-later) mails a normal player may have pending at once. 0 = players can't schedule.",
+                        "Players can only schedule one-off letters to one person; repeats and mass mail stay operator-only.")
+                .defineInRange("playerMaxScheduled", 5, 0, 100);
         SYNC_LIMIT = b.comment("How many of the newest mails are sent to the client's inbox screen at once.")
                 .defineInRange("inboxSyncLimit", 120, 20, 1000);
         b.pop();

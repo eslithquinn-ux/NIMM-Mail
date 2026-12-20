@@ -182,7 +182,13 @@ public final class MailService {
         long now = System.currentTimeMillis();
         boolean schedule = req.sendAt() > 0;
         if (schedule) {
-            if (!op) { status(p, "Only operators can schedule mail.", false); return; }
+            if (!op) {
+                int max = MailConfig.PLAYER_MAX_SCHEDULED.get();
+                if (max <= 0) { status(p, "Scheduling is staff-only on this server.", false); return; }
+                if (req.repeat() != ScheduledMail.ONCE) { status(p, "Only staff can schedule repeating mail.", false); return; }
+                long mine = store.scheduled().stream().filter(sm -> p.getUUID().equals(sm.creator)).count();
+                if (mine >= max) { status(p, "You already have " + mine + " letters waiting to go out (max " + max + ").", false); return; }
+            }
             if (req.sendAt() < now + 30_000) { status(p, "That time is in the past (or less than 30 seconds away).", false); return; }
             if (req.sendAt() > now + 366 * ScheduledMail.DAY_MS) { status(p, "Pick a time within the next year.", false); return; }
         }
@@ -193,14 +199,15 @@ public final class MailService {
         String senderName = p.getGameProfile().getName();
 
         if (schedule) {
-            int repeat = Math.max(ScheduledMail.ONCE, Math.min(ScheduledMail.WEEKLY, req.repeat()));
+            int repeat = op ? Math.max(ScheduledMail.ONCE, Math.min(ScheduledMail.WEEKLY, req.repeat())) : ScheduledMail.ONCE;
             ScheduledMail sm = new ScheduledMail(store.nextId(), p.getUUID(), senderName, subject, body, items,
-                    req.toAll() ? null : new ArrayList<>(targets.keySet()), repeat, req.sendAt());
+                    req.toAll() ? null : new ArrayList<>(targets.keySet()), repeat, req.sendAt(), op);
+            if (!op) lastSend.put(p.getUUID(), now);
             store.scheduled().add(sm);
             store.markDirty();
             LOG.info("[NIMM Mail] {} scheduled '{}' for {} (repeat {})", senderName, subject, new Date(sm.nextAt), repeat);
             p.closeContainer();
-            p.sendSystemMessage(Component.literal("✉ Mail scheduled. See /nimmail admin scheduled to view or cancel it.")
+            p.sendSystemMessage(Component.literal("✉ Letter scheduled. Open your mailbox → Scheduled to view or cancel it.")
                     .withStyle(ChatFormatting.GREEN));
             return;
         }
@@ -277,21 +284,24 @@ public final class MailService {
         for (UUID id : targets) {
             List<ItemStack> copy = new ArrayList<>();
             for (ItemStack s : sm.items) copy.add(s.copy());
-            store.deliver(id, new Mail(store.nextId(), sm.creator, sm.creatorName, sm.subject, sm.body, now, true, copy, false));
+            boolean broadcast = sm.staff && (sm.targets == null || sm.targets.size() > 1);
+            store.deliver(id, new Mail(store.nextId(), sm.creator, sm.creatorName, sm.subject, sm.body, now, broadcast, copy, false));
             notifyRecipient(server, id, sm.creatorName, sm.subject);
             names.add(store.knownPlayers().getOrDefault(id, id.toString()));
         }
-        audit(server, sm.creatorName + " [scheduled]", true, sm.targets == null, names, sm.subject, sm.items);
+        audit(server, sm.creatorName + " [scheduled]", sm.staff, sm.targets == null, names, sm.subject, sm.items);
         LOG.info("[NIMM Mail] Delivered scheduled mail '{}' to {} players", sm.subject, names.size());
     }
 
     public static void sendScheduledList(ServerPlayer p) {
-        if (!isOperator(p) || !hasMod(p, Payloads.ScheduledList.TYPE)) return;
+        if (!hasMod(p, Payloads.ScheduledList.TYPE)) return;
+        boolean op = isOperator(p);
         MailStorage store = MailStorage.get(p.server);
         List<Payloads.ScheduledInfo> out = new ArrayList<>();
         List<ScheduledMail> sorted = new ArrayList<>(store.scheduled());
         sorted.sort(Comparator.comparingLong(sm -> sm.nextAt));
         for (ScheduledMail sm : sorted) {
+            if (!op && !p.getUUID().equals(sm.creator)) continue; // players only see their own
             String to;
             if (sm.targets == null) to = "Everyone";
             else {
@@ -306,12 +316,12 @@ public final class MailService {
     }
 
     public static void handleScheduledAction(ServerPlayer p, Payloads.ScheduledAction a) {
-        if (!isOperator(p)) return;
         if (p.containerMenu != p.inventoryMenu) p.closeContainer();
         if (a.action() == Payloads.ScheduledAction.CANCEL) {
             MailStorage store = MailStorage.get(p.server);
             ScheduledMail found = null;
             for (ScheduledMail sm : store.scheduled()) if (sm.id == a.id()) found = sm;
+            if (found != null && !isOperator(p) && !p.getUUID().equals(found.creator)) found = null; // not yours
             if (found != null) {
                 store.scheduled().remove(found);
                 store.markDirty();

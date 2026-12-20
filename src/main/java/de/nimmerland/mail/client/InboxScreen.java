@@ -91,7 +91,7 @@ public class InboxScreen extends Screen {
         left = (width - W) / 2;
         top = (height - H) / 2;
         int by = top + H - 24;
-        int n = operator ? 5 : 4;
+        int n = 5;
         int bw = (W - 16 - (n - 1) * 4) / n;
         int bx = left + 8;
         addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.new"), NimmButton.Style.PRIMARY,
@@ -103,11 +103,9 @@ public class InboxScreen extends Screen {
         deleteReadBtn = addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.delete_read"), NimmButton.Style.GHOST,
                 b -> action(Payloads.MailAction.DELETE_READ, 0)));
         bx += bw + 4;
-        if (operator) {
-            addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.scheduled"), NimmButton.Style.GHOST,
-                    b -> PacketDistributor.sendToServer(new Payloads.ScheduledAction(Payloads.ScheduledAction.LIST, 0))));
-            bx += bw + 4;
-        }
+        addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.scheduled"), NimmButton.Style.GHOST,
+                b -> PacketDistributor.sendToServer(new Payloads.ScheduledAction(Payloads.ScheduledAction.LIST, 0))));
+        bx += bw + 4;
         addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("gui.done"), NimmButton.Style.GHOST, b -> onClose()));
 
         int dy = top + H - 48;

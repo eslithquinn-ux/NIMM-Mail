@@ -27,10 +27,12 @@ public final class ScheduledMail {
     /** null = everyone known to the server at delivery time. */
     public final List<UUID> targets;
     public final int repeat;
+    /** true = an operator queued it (delivered as STAFF mail, copies per recipient). */
+    public final boolean staff;
     public long nextAt;
 
     public ScheduledMail(long id, UUID creator, String creatorName, String subject, String body,
-                         List<ItemStack> items, List<UUID> targets, int repeat, long nextAt) {
+                         List<ItemStack> items, List<UUID> targets, int repeat, long nextAt, boolean staff) {
         this.id = id;
         this.creator = creator;
         this.creatorName = creatorName;
@@ -40,6 +42,7 @@ public final class ScheduledMail {
         this.targets = targets == null ? null : new ArrayList<>(targets);
         this.repeat = repeat;
         this.nextAt = nextAt;
+        this.staff = staff;
     }
 
     public long periodMs() {
@@ -62,6 +65,7 @@ public final class ScheduledMail {
         t.putString("body", body);
         t.putInt("repeat", repeat);
         t.putLong("nextAt", nextAt);
+        t.putBoolean("staff", staff);
         ListTag it = new ListTag();
         for (ItemStack s : items) if (!s.isEmpty()) it.add(s.save(regs));
         t.put("items", it);
@@ -89,6 +93,6 @@ public final class ScheduledMail {
         }
         return new ScheduledMail(t.getLong("id"), t.hasUUID("creator") ? t.getUUID("creator") : null,
                 t.getString("creatorName"), t.getString("subject"), t.getString("body"),
-                items, targets, t.getInt("repeat"), t.getLong("nextAt"));
+                items, targets, t.getInt("repeat"), t.getLong("nextAt"), !t.contains("staff") || t.getBoolean("staff"));
     }
 }
