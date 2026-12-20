@@ -19,8 +19,8 @@ import java.util.List;
  * the slots when the screen closes goes back to the player (like a crafting table).
  */
 public class ComposeMenu extends AbstractContainerMenu {
-    public static final int ATTACH_X = 8, ATTACH_Y = 138;
-    public static final int INV_X = 69, INV_Y = 180;
+    public static final int ATTACH_X = 8, ATTACH_Y = 148;
+    public static final int INV_X = 69, INV_Y = 190;
 
     public final SimpleContainer attachments = new SimpleContainer(Mail.MAX_ITEMS);
     public final boolean operator;

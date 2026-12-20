@@ -222,7 +222,7 @@ public final class MailService {
         String who = req.toAll() ? "everyone (" + delivered + (delivered == 1 ? " player)" : " players)")
                 : targets.size() == 1 ? targets.values().iterator().next() : delivered + " players";
         p.closeContainer();
-        p.sendSystemMessage(Component.literal("✉ Mail sent to " + who + ".").withStyle(ChatFormatting.GREEN));
+        p.sendSystemMessage(Component.literal("✉ Mail sent to " + who + ".").withStyle(s -> s.withColor(0x86D9A0)));
     }
 
     /** Console / command mass mail without items (e.g. announcements). */
@@ -336,8 +336,8 @@ public final class MailService {
             PacketDistributor.sendToPlayer(r, new Payloads.MailNotify(from, subject, unread));
         }
         r.sendSystemMessage(mailLink(Component.literal("✉ New mail from " + from + ": ")
-                .withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(subject).withStyle(ChatFormatting.WHITE))));
+                .withStyle(s -> s.withColor(0xB79BFA))
+                .append(Component.literal(subject + " ").withStyle(ChatFormatting.WHITE))));
     }
 
     public static void onLogin(ServerPlayer p) {
@@ -346,13 +346,13 @@ public final class MailService {
         int unread = store.unreadCount(p.getUUID());
         if (unread > 0) {
             p.sendSystemMessage(mailLink(Component.literal("✉ You have " + unread + " unread mail" + (unread == 1 ? "" : "s") + ". ")
-                    .withStyle(ChatFormatting.GOLD)));
+                    .withStyle(s -> s.withColor(0xB79BFA))));
         }
     }
 
     private static Component mailLink(Component prefix) {
         return Component.empty().append(prefix).append(Component.literal("[Open mailbox]")
-                .withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                .withStyle(s -> s.withColor(0x60A5FA).withUnderlined(true)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nimmail"))
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to open your mailbox")))));
     }

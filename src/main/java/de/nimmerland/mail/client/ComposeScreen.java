@@ -5,7 +5,6 @@ import de.nimmerland.mail.data.ScheduledMail;
 import de.nimmerland.mail.menu.ComposeMenu;
 import de.nimmerland.mail.net.Payloads;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -23,25 +22,25 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
 
     private EditBox toBox;
     private EditBox subjectBox;
-    private MultiLineEditBox bodyBox;
-    private Button allBtn;
-    private Button sendBtn;
+    private NimmTextArea bodyBox;
+    private NimmButton allBtn;
+    private NimmButton sendBtn;
     private boolean toAll;
     private String status = "";
     private boolean statusOk;
     private List<String> suggestions = List.of();
     private EditBox sendAtBox;
-    private Button repeatBtn;
+    private NimmButton repeatBtn;
     private int repeat = ScheduledMail.ONCE;
 
     public ComposeScreen(ComposeMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 300;
-        imageHeight = 262;
+        imageHeight = 272;
         titleLabelX = 7;
-        titleLabelY = 5;
+        titleLabelY = 7;
         inventoryLabelX = ComposeMenu.INV_X;
-        inventoryLabelY = ComposeMenu.INV_Y - 11;
+        inventoryLabelY = ComposeMenu.INV_Y - 10;
     }
 
     @Override
@@ -52,54 +51,63 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         String oldBody = bodyBox != null ? bodyBox.getValue() : "";
         String oldAt = sendAtBox != null ? sendAtBox.getValue() : "";
 
-        int toW = menu.operator ? 184 : 242;
-        toBox = new EditBox(font, leftPos + 52, topPos + 22, toW, 14, Component.translatable("nimm_mail.compose.to"));
+        int toW = menu.operator ? 172 : 230;
+        toBox = new EditBox(font, leftPos + 60, topPos + 32, toW, 10, Component.translatable("nimm_mail.compose.to"));
         toBox.setMaxLength(menu.operator ? 2000 : 32);
         toBox.setValue(oldTo);
         toBox.setHint(Component.translatable(menu.operator ? "nimm_mail.compose.to_hint_op" : "nimm_mail.compose.to_hint"));
         toBox.setResponder(s -> updateSuggestions());
+        style(toBox);
         addRenderableWidget(toBox);
 
         if (menu.operator) {
-            allBtn = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            allBtn = addRenderableWidget(new NimmButton(leftPos + 240, topPos + 28, 54, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
                 toAll = !toAll;
                 updateAllState();
-            }).bounds(leftPos + 240, topPos + 20, 54, 18).build());
+            }));
             allBtn.setTooltip(Tooltip.create(Component.translatable("nimm_mail.compose.all_tooltip", menu.knownNames.size())));
             updateAllState();
         }
 
-        subjectBox = new EditBox(font, leftPos + 52, topPos + 41, 242, 14, Component.translatable("nimm_mail.compose.subject"));
+        subjectBox = new EditBox(font, leftPos + 60, topPos + 52, 230, 10, Component.translatable("nimm_mail.compose.subject"));
         subjectBox.setMaxLength(Mail.MAX_SUBJECT);
         subjectBox.setValue(oldSubj);
+        style(subjectBox);
         addRenderableWidget(subjectBox);
 
-        bodyBox = new MultiLineEditBox(font, leftPos + 8, topPos + 60, 286, menu.operator ? 34 : 52,
+        bodyBox = new NimmTextArea(font, leftPos + 8, topPos + 68, 278, menu.operator ? 34 : 52,
                 Component.translatable("nimm_mail.compose.body_hint"), Component.translatable("nimm_mail.compose.body"));
         bodyBox.setCharacterLimit(Mail.MAX_BODY);
         bodyBox.setValue(oldBody);
         addRenderableWidget(bodyBox);
 
         if (menu.operator) {
-            sendAtBox = new EditBox(font, leftPos + 52, topPos + 108, 150, 14, Component.translatable("nimm_mail.compose.send_at"));
+            sendAtBox = new EditBox(font, leftPos + 72, topPos + 120, 122, 10, Component.translatable("nimm_mail.compose.send_at"));
             sendAtBox.setMaxLength(32);
             sendAtBox.setValue(oldAt);
             sendAtBox.setHint(Component.translatable("nimm_mail.compose.send_at_hint"));
             sendAtBox.setTooltip(Tooltip.create(Component.translatable("nimm_mail.compose.send_at_tooltip")));
+            style(sendAtBox);
             addRenderableWidget(sendAtBox);
-            repeatBtn = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            repeatBtn = addRenderableWidget(new NimmButton(leftPos + 206, topPos + 116, 88, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
                 repeat = (repeat + 1) % 3;
                 updateRepeat();
-            }).bounds(leftPos + 206, topPos + 106, 88, 18).build());
+            }));
             updateRepeat();
         }
 
-        sendBtn = addRenderableWidget(Button.builder(Component.translatable("nimm_mail.compose.send"), b -> send())
-                .bounds(leftPos + 178, topPos + 136, 56, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("nimm_mail.compose.back"), b -> backToInbox())
-                .bounds(leftPos + 238, topPos + 136, 56, 20).build());
+        sendBtn = addRenderableWidget(new NimmButton(leftPos + 178, topPos + ComposeMenu.ATTACH_Y, 56, 18,
+                Component.translatable("nimm_mail.compose.send"), NimmButton.Style.PRIMARY, b -> send()));
+        addRenderableWidget(new NimmButton(leftPos + 238, topPos + ComposeMenu.ATTACH_Y, 56, 18,
+                Component.translatable("nimm_mail.compose.back"), NimmButton.Style.GHOST, b -> backToInbox()));
 
         setInitialFocus(oldTo.isEmpty() ? toBox : subjectBox.getValue().isEmpty() ? subjectBox : bodyBox);
+    }
+
+    private static void style(EditBox box) {
+        box.setBordered(false);
+        box.setTextColor(Ui.TEXT);
+        box.setTextColorUneditable(Ui.TEXT_DIM);
     }
 
     private void updateRepeat() {
@@ -170,6 +178,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
     private void updateAllState() {
         if (allBtn == null) return;
         allBtn.setMessage(Component.translatable(toAll ? "nimm_mail.compose.all_on" : "nimm_mail.compose.all_off"));
+        allBtn.setStyle(toAll ? NimmButton.Style.PRIMARY : NimmButton.Style.GHOST);
         toBox.setEditable(!toAll);
         toBox.active = !toAll;
         if (toAll) suggestions = List.of();
@@ -256,7 +265,15 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
-        Ui.panel(g, leftPos, topPos, imageWidth, imageHeight, 16);
+        Ui.panel(g, leftPos, topPos, imageWidth, imageHeight);
+        Ui.header(g, font, leftPos, topPos, imageWidth, title, null, menu.operator ? "Staff" : null);
+        g.blitSprite(InboxScreen.CREST, leftPos + 5, topPos + 3, 16, 16);
+        Ui.field(g, toBox.getX(), toBox.getY(), toBox.getWidth(), toBox.getHeight(), toBox.isFocused());
+        Ui.field(g, subjectBox.getX(), subjectBox.getY(), subjectBox.getWidth(), subjectBox.getHeight(), subjectBox.isFocused());
+        if (sendAtBox != null) Ui.field(g, sendAtBox.getX(), sendAtBox.getY(), sendAtBox.getWidth(), sendAtBox.getHeight(), sendAtBox.isFocused());
+        // attachment tray
+        Ui.round(g, leftPos + ComposeMenu.ATTACH_X - 3, topPos + ComposeMenu.ATTACH_Y - 3, 9 * 18 + 6, 24, 0x2286D9A0);
+        Ui.outline(g, leftPos + ComposeMenu.ATTACH_X - 3, topPos + ComposeMenu.ATTACH_Y - 3, 9 * 18 + 6, 24, 0x4486D9A0);
         for (int i = 0; i < Mail.MAX_ITEMS; i++) {
             Ui.slot(g, leftPos + ComposeMenu.ATTACH_X + i * 18 - 1, topPos + ComposeMenu.ATTACH_Y - 1);
         }
@@ -265,35 +282,33 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
                 Ui.slot(g, leftPos + ComposeMenu.INV_X + col * 18 - 1, topPos + ComposeMenu.INV_Y + row * 18 - 1);
         for (int col = 0; col < 9; col++)
             Ui.slot(g, leftPos + ComposeMenu.INV_X + col * 18 - 1, topPos + ComposeMenu.INV_Y + 57);
+        Ui.motto(g, font, leftPos + imageWidth / 2, topPos + imageHeight + 6);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
-        g.drawString(font, Component.literal("✉ ").append(title), titleLabelX, titleLabelY, 0xFFFFFFFF, true);
+        g.drawString(font, Component.translatable("nimm_mail.compose.to"), 10, 32, Ui.TEXT_SOFT, false);
+        g.drawString(font, Component.translatable("nimm_mail.compose.subject"), 10, 52, Ui.TEXT_SOFT, false);
         if (menu.operator) {
-            String op = "★ Operator";
-            g.drawString(font, op, imageWidth - 7 - font.width(op), titleLabelY, 0xFFFFE7B0, false);
+            g.blitSprite(InboxScreen.CLOCK, 10, 120, 9, 9);
+            g.drawString(font, Component.translatable("nimm_mail.compose.send_at"), 22, 121, Ui.TEXT_SOFT, false);
         }
-        g.drawString(font, Component.translatable("nimm_mail.compose.to"), 8, 25, Ui.INK, false);
-        g.drawString(font, Component.translatable("nimm_mail.compose.subject"), 8, 44, Ui.INK, false);
-        g.drawString(font, Component.translatable("nimm_mail.compose.attachments"), 8, ComposeMenu.ATTACH_Y - 11, Ui.INK, false);
-        if (menu.operator) g.drawString(font, Component.translatable("nimm_mail.compose.send_at"), 8, 111, Ui.INK, false);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Ui.INK, false);
+        g.drawString(font, Component.translatable("nimm_mail.compose.attachments"), 8, ComposeMenu.ATTACH_Y - 13, Ui.MINT, false);
+        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Ui.TEXT_DIM, false);
 
-        // hint under the attachments
         Component hint;
         long at = sendAt();
-        if (at > 0) hint = Component.literal("⌚ " + new java.text.SimpleDateFormat("EEE dd MMM yyyy, HH:mm").format(new java.util.Date(at))
-                + " (" + untilText(at - System.currentTimeMillis()) + ")");
+        if (at > 0) hint = Component.literal("Goes out " + new java.text.SimpleDateFormat("EEE dd MMM, HH:mm").format(new java.util.Date(at))
+                + " · " + untilText(at - System.currentTimeMillis()));
         else if (at < 0) hint = Component.translatable("nimm_mail.compose.bad_time");
         else if (toAll) hint = Component.translatable("nimm_mail.compose.hint_all", menu.knownNames.size());
         else if (menu.operator && recipients().size() > 1) hint = Component.translatable("nimm_mail.compose.hint_many", recipients().size());
         else hint = Component.translatable("nimm_mail.compose.hint_player");
-        g.drawString(font, hint, 8, ComposeMenu.ATTACH_Y + 21, Ui.INK_SOFT, false);
+        g.drawString(font, hint, 8, ComposeMenu.ATTACH_Y + 24, at < 0 ? Ui.ROSE : at > 0 ? Ui.LAVENDER : Ui.TEXT_DIM, false);
 
         if (!status.isEmpty()) {
             String s = font.plainSubstrByWidth(status, 200);
-            g.drawString(font, s, imageWidth - 8 - font.width(s), ComposeMenu.ATTACH_Y - 11, statusOk ? 0xFF2E7D32 : Ui.ACCENT, false);
+            g.drawString(font, s, imageWidth - 8 - font.width(s), ComposeMenu.ATTACH_Y - 13, statusOk ? Ui.MINT : Ui.ROSE, false);
         }
     }
 
@@ -305,21 +320,22 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
     }
 
     private int suggestX() { return toBox.getX(); }
-    private int suggestY() { return toBox.getY() + toBox.getHeight() + 1; }
+    private int suggestY() { return toBox.getY() + toBox.getHeight() + 3; }
 
     private void renderSuggestions(GuiGraphics g, int mx, int my) {
         if (suggestions.isEmpty() || !toBox.isFocused()) return;
         int x = suggestX(), y = suggestY(), w = toBox.getWidth();
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        g.fill(x - 1, y - 1, x + w + 1, y + suggestions.size() * 11 + 1, Ui.BORDER);
+        Ui.round(g, x - 4, y - 1, w + 8, suggestions.size() * 11 + 4, 0xF2161433);
+        Ui.outline(g, x - 4, y - 1, w + 8, suggestions.size() * 11 + 4, Ui.alpha(Ui.LAVENDER, 0.7f));
         for (int i = 0; i < suggestions.size(); i++) {
-            int ry = y + i * 11;
+            int ry = y + 1 + i * 11;
             boolean hover = mx >= x && mx < x + w && my >= ry && my < ry + 11;
-            g.fill(x, ry, x + w, ry + 11, hover || i == 0 ? Ui.SELECT : Ui.PAPER);
-            g.drawString(font, suggestions.get(i), x + 3, ry + 2, Ui.INK, false);
+            if (hover || i == 0) Ui.round(g, x - 2, ry, w + 4, 11, Ui.CARD_SELECTED);
+            g.drawString(font, suggestions.get(i), x + 2, ry + 2, i == 0 ? Ui.TEXT : Ui.TEXT_SOFT, false);
         }
-        g.drawString(font, "Tab ↹", x + w - 30, y + 2, Ui.INK_SOFT, false);
+        g.drawString(font, "Tab", x + w - font.width("Tab"), y + 3, Ui.TEXT_DIM, false);
         g.pose().popPose();
     }
 
@@ -330,7 +346,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         if (!suggestions.isEmpty() && toBox.isFocused()) {
             int x = suggestX(), y = suggestY(), w = toBox.getWidth();
             if (mx >= x && mx < x + w && my >= y && my < y + suggestions.size() * 11) {
-                acceptSuggestion(suggestions.get((int) ((my - y) / 11)));
+                acceptSuggestion(suggestions.get(Math.min(suggestions.size() - 1, Math.max(0, (int) ((my - y - 1) / 11)))));
                 return true;
             }
         }

@@ -12,7 +12,6 @@ import net.minecraft.world.item.Items;
 
 /** "You've got mail" pop-up in the top right. */
 public class MailToast implements Toast {
-    private static final ResourceLocation BG = ResourceLocation.withDefaultNamespace("toast/advancement");
     private static final long SHOW_MS = 6000;
     private final Component title;
     private final Component line;
@@ -31,10 +30,15 @@ public class MailToast implements Toast {
             toasts.getMinecraft().getSoundManager().play(
                     SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.2F, 1.0F));
         }
-        g.blitSprite(BG, 0, 0, width(), height());
-        g.renderFakeItem(new ItemStack(Items.WRITABLE_BOOK), 8, 8);
-        g.drawString(toasts.getMinecraft().font, title, 30, 7, 0xFFFFD27F, false);
-        g.drawString(toasts.getMinecraft().font, line, 30, 18, 0xFFFFFFFF, false);
+        int w = width(), h = height();
+        Ui.round(g, 0, 0, w, h, 0xF0161433);
+        g.fillGradient(1, 1, w - 1, h - 1, 0x30B79BFA, 0x0060A5FA);
+        Ui.outline(g, 0, 0, w, h, Ui.alpha(Ui.LAVENDER, 0.8f));
+        Ui.wishLine(g, 4, h - 2, w - 8, 0xB0);
+        g.blitSprite(InboxScreen.LETTER, 8, 8, 16, 16);
+        g.blitSprite(InboxScreen.SPARKLE, 20, 5, 7, 7);
+        g.drawString(toasts.getMinecraft().font, title, 30, 7, Ui.LAVENDER, false);
+        g.drawString(toasts.getMinecraft().font, line, 30, 18, Ui.TEXT, false);
         return time >= SHOW_MS * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
     }
 }
