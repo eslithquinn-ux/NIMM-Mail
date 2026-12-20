@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="nimm_mail"
+version="${version}"
+displayName="NIMM Mail"
+description='''In-game mail for Nimmerland SMP. Send letters and items to any member, online or offline, from a custom UI (no mailbox block needed). Operators can mass-mail rewards to everyone or to chosen players.'''
+authors="Es"
+
+[[dependencies.nimm_mail]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.nimm_mail]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
