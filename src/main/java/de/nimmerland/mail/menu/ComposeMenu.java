@@ -19,10 +19,15 @@ import java.util.List;
  * the slots when the screen closes goes back to the player (like a crafting table).
  */
 public class ComposeMenu extends AbstractContainerMenu {
-    public static final int ATTACH_X = 8, ATTACH_Y = 148;
-    public static final int INV_X = 69, INV_Y = 190;
+    public static final int ATTACH_X = 11, ATTACH_Y = 148;
+    public static final int INV_X = 70, INV_Y = 190;
 
-    public final SimpleContainer attachments = new SimpleContainer(Mail.MAX_ITEMS);
+    public final SimpleContainer attachments = new SimpleContainer(Mail.MAX_ITEMS) {
+        @Override
+        public int getMaxStackSize() { return Mail.MAX_STACK; }
+        @Override
+        public int getMaxStackSize(ItemStack stack) { return Mail.MAX_STACK; }
+    };
     public final boolean operator;
     public final List<String> knownNames;
     public final String prefillRecipient;
@@ -42,7 +47,13 @@ public class ComposeMenu extends AbstractContainerMenu {
         this.prefillSubject = prefillSubject;
 
         for (int i = 0; i < Mail.MAX_ITEMS; i++) {
-            addSlot(new Slot(attachments, i, ATTACH_X + i * 18, ATTACH_Y));
+            addSlot(new Slot(attachments, i, ATTACH_X + i * 18, ATTACH_Y) {
+                // a mail slot stacks the same item up to 999 (claiming hands them back in normal stacks)
+                @Override
+                public int getMaxStackSize() { return Mail.MAX_STACK; }
+                @Override
+                public int getMaxStackSize(ItemStack stack) { return Mail.MAX_STACK; }
+            });
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -118,7 +129,14 @@ public class ComposeMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        // Give back anything still attached (also drops it at their feet if they disconnected).
-        clearContainer(player, attachments);
+        // Give back anything still attached in normal stacks (dropped at their feet if they disconnected or are full).
+        if (player.level().isClientSide) return;
+        boolean gone = !player.isAlive() || (player instanceof net.minecraft.server.level.ServerPlayer sp && sp.hasDisconnected());
+        for (int i = 0; i < attachments.getContainerSize(); i++) {
+            ItemStack s = attachments.removeItemNoUpdate(i);
+            if (s.isEmpty()) continue;
+            if (gone) while (!s.isEmpty()) player.drop(s.split(Math.max(1, s.getMaxStackSize())), false);
+            else Mail.giveSplit(player, s, true);
+        }
     }
 }

@@ -19,7 +19,7 @@ import java.util.List;
 /** The mailbox: letter list on the left, the opened letter on the right. */
 public class InboxScreen extends Screen {
     private static final int W = 340, H = 236, HEADER = 24;
-    private static final int LIST_X = 8, LIST_Y = HEADER + 6, LIST_W = 128, ROW_H = 26;
+    private static final int LIST_X = 11, LIST_Y = HEADER + 6, LIST_W = 125, ROW_H = 26;
     private static final int DETAIL_X = LIST_X + LIST_W + 10;
     private static final SimpleDateFormat DATE = new SimpleDateFormat("dd MMM yyyy, HH:mm");
 
@@ -90,30 +90,32 @@ public class InboxScreen extends Screen {
         left = (width - W) / 2;
         top = (height - H) / 2;
         int by = top + H - 24;
-        int n = 5;
-        int bw = (W - 16 - (n - 1) * 4) / n;
-        int bx = left + 8;
-        addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.new"), NimmButton.Style.PRIMARY,
+        int[] bw = Ui.split(W - 2 * Ui.MARGIN, 5, 4);
+        int bx = left + Ui.MARGIN;
+        addRenderableWidget(new NimmButton(bx, by, bw[0], 16, Component.translatable("nimm_mail.inbox.new"), NimmButton.Style.PRIMARY,
                 b -> PacketDistributor.sendToServer(new Payloads.OpenCompose("", ""))));
-        bx += bw + 4;
-        claimAllBtn = addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.claim_all"), NimmButton.Style.MINT,
+        bx += bw[0] + 4;
+        claimAllBtn = addRenderableWidget(new NimmButton(bx, by, bw[1], 16, Component.translatable("nimm_mail.inbox.claim_all"), NimmButton.Style.MINT,
                 b -> action(Payloads.MailAction.CLAIM_ALL, 0)));
-        bx += bw + 4;
-        deleteReadBtn = addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.delete_read"), NimmButton.Style.GHOST,
+        bx += bw[1] + 4;
+        deleteReadBtn = addRenderableWidget(new NimmButton(bx, by, bw[2], 16, Component.translatable("nimm_mail.inbox.delete_read"), NimmButton.Style.GHOST,
                 b -> action(Payloads.MailAction.DELETE_READ, 0)));
-        bx += bw + 4;
-        addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("nimm_mail.inbox.scheduled"), NimmButton.Style.GHOST,
+        bx += bw[2] + 4;
+        addRenderableWidget(new NimmButton(bx, by, bw[3], 16, Component.translatable("nimm_mail.inbox.scheduled"), NimmButton.Style.GHOST,
                 b -> PacketDistributor.sendToServer(new Payloads.ScheduledAction(Payloads.ScheduledAction.LIST, 0))));
-        bx += bw + 4;
-        addRenderableWidget(new NimmButton(bx, by, bw, 16, Component.translatable("gui.done"), NimmButton.Style.GHOST, b -> onClose()));
+        bx += bw[3] + 4;
+        addRenderableWidget(new NimmButton(bx, by, bw[4], 16, Component.translatable("gui.done"), NimmButton.Style.GHOST, b -> onClose()));
 
         int dy = top + H - 48;
-        int dw = (W - DETAIL_X - 8 - 8) / 3;
-        claimBtn = addRenderableWidget(new NimmButton(left + DETAIL_X, dy, dw, 16, Component.translatable("nimm_mail.inbox.claim"),
+        int[] dw = Ui.split(W - DETAIL_X - Ui.MARGIN, 3, 4);
+        int dx = left + DETAIL_X;
+        claimBtn = addRenderableWidget(new NimmButton(dx, dy, dw[0], 16, Component.translatable("nimm_mail.inbox.claim"),
                 NimmButton.Style.MINT, b -> { Mail m = selected(); if (m != null) action(Payloads.MailAction.CLAIM, m.id); }));
-        replyBtn = addRenderableWidget(new NimmButton(left + DETAIL_X + dw + 4, dy, dw, 16, Component.translatable("nimm_mail.inbox.reply"),
+        dx += dw[0] + 4;
+        replyBtn = addRenderableWidget(new NimmButton(dx, dy, dw[1], 16, Component.translatable("nimm_mail.inbox.reply"),
                 NimmButton.Style.BLUE, b -> { Mail m = selected(); if (m != null) reply(m); }));
-        deleteBtn = addRenderableWidget(new NimmButton(left + DETAIL_X + 2 * (dw + 4), dy, dw, 16, Component.translatable("nimm_mail.inbox.delete"),
+        dx += dw[1] + 4;
+        deleteBtn = addRenderableWidget(new NimmButton(dx, dy, dw[2], 16, Component.translatable("nimm_mail.inbox.delete"),
                 NimmButton.Style.DANGER, b -> { Mail m = selected(); if (m != null) action(Payloads.MailAction.DELETE, m.id); }));
         refreshButtons();
     }
@@ -162,10 +164,12 @@ public class InboxScreen extends Screen {
         long unread = mails.stream().filter(m -> !m.read).count();
         String info = unread > 0 ? unread + " new · " + total : total + (total == 1 ? " letter" : " letters");
         Ui.header(g, font, left, top, W, title, "· Nimmerland", info);
-        g.blitSprite(CREST, left + 5, top + 3, 16, 16);
+        g.blitSprite(CREST, left + Ui.MARGIN, top + 3, 16, 16);
         // list well + divider
-        Ui.round(g, left + LIST_X - 3, top + LIST_Y - 3, LIST_W + 6, listRows() * ROW_H + 4, 0x33000000);
-        g.fillGradient(left + DETAIL_X - 5, top + HEADER + 8, left + DETAIL_X - 4, top + H - 30, 0x00B79BFA, 0x66B79BFA);
+        // list well: 8px from the left edge, its bottom level with the Claim/Reply/Delete row
+        Ui.round(g, left + Ui.MARGIN, top + LIST_Y - 3, LIST_X + LIST_W + 3 - Ui.MARGIN, H - 32 - (LIST_Y - 3), 0x33000000);
+        int divX = left + (LIST_X + LIST_W + 3 + DETAIL_X) / 2;
+        g.fillGradient(divX, top + LIST_Y - 3, divX + 1, top + H - 32, 0x00B79BFA, 0x66B79BFA);
         Ui.motto(g, font, left + W / 2, top + H + 6);
     }
 
@@ -254,7 +258,7 @@ public class InboxScreen extends Screen {
                 int sx = x + i * 19;
                 Ui.slot(g, sx, iy);
                 g.renderItem(m.items.get(i), sx + 1, iy + 1);
-                g.renderItemDecorations(font, m.items.get(i), sx + 1, iy + 1);
+                Ui.itemDecorations(g, font, m.items.get(i), sx + 1, iy + 1);
             }
         }
     }

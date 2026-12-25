@@ -67,7 +67,7 @@ public final class ScheduledMail {
         t.putLong("nextAt", nextAt);
         t.putBoolean("staff", staff);
         ListTag it = new ListTag();
-        for (ItemStack s : items) if (!s.isEmpty()) it.add(s.save(regs));
+        for (ItemStack s : items) if (!s.isEmpty()) it.add(Mail.saveStack(s, regs));
         t.put("items", it);
         if (targets != null) {
             ListTag tl = new ListTag();
@@ -84,7 +84,7 @@ public final class ScheduledMail {
     public static ScheduledMail load(CompoundTag t, HolderLookup.Provider regs) {
         List<ItemStack> items = new ArrayList<>();
         ListTag it = t.getList("items", Tag.TAG_COMPOUND);
-        for (int i = 0; i < it.size(); i++) ItemStack.parse(regs, it.getCompound(i)).ifPresent(items::add);
+        for (int i = 0; i < it.size(); i++) Mail.loadStack(it.getCompound(i), regs).ifPresent(items::add);
         List<UUID> targets = null;
         if (t.contains("targets")) {
             targets = new ArrayList<>();

@@ -45,7 +45,7 @@ public class ScheduledScreen extends Screen {
         cancelButtons.clear();
         for (int i = 0; i < rows(); i++) {
             final int row = i;
-            NimmButton b = addRenderableWidget(new NimmButton(left + W - 64, top + LIST_Y + i * ROW_H + 9, 54, 16,
+            NimmButton b = addRenderableWidget(new NimmButton(left + W - 16 - 54, top + LIST_Y + i * ROW_H + 8, 54, 16,
                     Component.translatable("nimm_mail.scheduled.cancel"), NimmButton.Style.DANGER, btn -> {
                 int idx = scroll + row;
                 if (idx < entries.size()) {
@@ -70,11 +70,11 @@ public class ScheduledScreen extends Screen {
         super.renderBackground(g, mx, my, pt);
         Ui.panel(g, left, top, W, H);
         Ui.header(g, font, left, top, W, title, null, entries.size() + " pending");
-        g.blitSprite(InboxScreen.CLOCK, left + 9, top + 6, 9, 9);
+        g.blitSprite(InboxScreen.CLOCK, left + Ui.MARGIN + 3, top + 6, 9, 9);
         for (int i = 0; i < rows() && scroll + i < entries.size(); i++) {
             int y = top + LIST_Y + i * ROW_H;
-            Ui.round(g, left + 8, y, W - 16, ROW_H - 3, Ui.CARD);
-            g.fill(left + 9, y + 5, left + 10, y + ROW_H - 8, entries.get(scroll + i).repeat() == ScheduledMail.ONCE ? Ui.BLUE : Ui.LAVENDER);
+            Ui.round(g, left + 8, y, W - 16, ROW_H - 4, Ui.CARD);
+            g.fill(left + 9, y + 5, left + 10, y + ROW_H - 9, entries.get(scroll + i).repeat() == ScheduledMail.ONCE ? Ui.BLUE : Ui.LAVENDER);
         }
         Ui.motto(g, font, left + W / 2, top + H + 6);
     }
@@ -99,7 +99,7 @@ public class ScheduledScreen extends Screen {
                 case ScheduledMail.WEEKLY -> "  · weekly";
                 default -> "";
             };
-            int rowRight = left + W - 72;
+            int rowRight = left + W - 16 - 54 - 8;
             String until = ComposeScreen.untilText(e.nextAt() - now);
             int untilW = Math.min(font.width(until), 70);
             Ui.textRight(g, font, until, rowRight, y + 4, 70, Ui.BLUE);
@@ -107,10 +107,10 @@ public class ScheduledScreen extends Screen {
             g.drawString(font, date, x, y + 4, Ui.TEXT, false);
             int dw = font.width(date);
             Ui.text(g, font, rep, x + dw, y + 4, rowRight - untilW - 6 - x - dw, Ui.LAVENDER);
-            Ui.text(g, font, e.subject(), x, y + 14, 150, Ui.TEXT_SOFT);
-            Ui.text(g, font, "To " + e.targets() + " · by " + e.creator(), x, y + 23, 150, Ui.TEXT_DIM);
+            Ui.text(g, font, e.subject(), x, y + 14, 146, Ui.TEXT_SOFT);
+            Ui.text(g, font, "To " + e.targets() + " · by " + e.creator(), x, y + 23, 146, Ui.TEXT_DIM);
             for (int k = 0; k < e.items().size(); k++) {
-                int ix = x + 156 + k * 11, iy = y + 16;
+                int ix = rowRight - e.items().size() * 11 - 1 + k * 11, iy = y + 16;
                 g.pose().pushPose();
                 g.pose().translate(ix, iy, 0);
                 g.pose().scale(0.75f, 0.75f, 1f);

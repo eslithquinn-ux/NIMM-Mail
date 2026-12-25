@@ -21,6 +21,38 @@ public final class Mail {
     public static final int MAX_ITEMS = 9;
     public static final int MAX_SUBJECT = 48;
     public static final int MAX_BODY = 600;
+    /** One attachment slot holds up to this many of an item; claiming hands them out in normal stacks. */
+    public static final int MAX_STACK = 999;
+
+    /** Saves a stack of any size: vanilla's item codec refuses counts above 99, so the count is kept beside it. */
+    public static net.minecraft.nbt.Tag saveStack(ItemStack s, HolderLookup.Provider regs) {
+        CompoundTag t = (CompoundTag) s.copyWithCount(1).save(regs);
+        t.putInt("nimm_count", s.getCount());
+        return t;
+    }
+
+    public static java.util.Optional<ItemStack> loadStack(CompoundTag t, HolderLookup.Provider regs) {
+        java.util.Optional<ItemStack> s = ItemStack.parse(regs, t);
+        if (t.contains("nimm_count")) s.ifPresent(st -> st.setCount(Math.max(1, t.getInt("nimm_count"))));
+        return s;
+    }
+
+    /** Gives a stack in normal vanilla stack sizes; whatever doesn't fit lands at the player's feet in normal stacks. */
+    public static void giveSplit(net.minecraft.world.entity.player.Player p, ItemStack stack, boolean dropRest) {
+        ItemStack rest = stack.copy();
+        while (!rest.isEmpty()) {
+            ItemStack part = rest.split(Math.max(1, rest.getMaxStackSize()));
+            if (!p.getInventory().add(part) || !part.isEmpty()) {
+                rest.grow(part.getCount());
+                break;
+            }
+        }
+        stack.setCount(rest.getCount());
+        if (dropRest) {
+            while (!rest.isEmpty()) p.drop(rest.split(Math.max(1, rest.getMaxStackSize())), false);
+            stack.setCount(0);
+        }
+    }
 
     public final long id;
     /** null for system/server mail (console). */
@@ -70,7 +102,7 @@ public final class Mail {
         t.putBoolean("read", read);
         ListTag list = new ListTag();
         for (ItemStack s : items) {
-            if (!s.isEmpty()) list.add(s.save(regs));
+            if (!s.isEmpty()) list.add(saveStack(s, regs));
         }
         t.put("items", list);
         return t;
@@ -81,7 +113,7 @@ public final class Mail {
         ListTag list = t.getList("items", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             // parse() keeps going if an item's mod was removed: that stack is skipped, the mail survives.
-            ItemStack.parse(regs, list.getCompound(i)).ifPresent(items::add);
+            loadStack(list.getCompound(i), regs).ifPresent(items::add);
         }
         return new Mail(
                 t.getLong("id"),

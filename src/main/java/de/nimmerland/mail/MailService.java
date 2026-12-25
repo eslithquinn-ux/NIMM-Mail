@@ -326,10 +326,7 @@ public final class MailService {
                 store.scheduled().remove(found);
                 store.markDirty();
                 // Give the queued items back to whoever cancels (overflow drops at their feet).
-                for (ItemStack s : found.items) {
-                    ItemStack give = s.copy();
-                    if (!p.getInventory().add(give) || !give.isEmpty()) p.drop(give, false);
-                }
+                for (ItemStack s : found.items) Mail.giveSplit(p, s.copy(), true);
                 p.sendSystemMessage(Component.literal("✉ Cancelled scheduled mail \"" + found.subject + "\""
                         + (found.items.isEmpty() ? "." : ". Its items were given back to you.")).withStyle(ChatFormatting.YELLOW));
                 LOG.info("[NIMM Mail] {} cancelled scheduled mail '{}'", p.getGameProfile().getName(), found.subject);
@@ -420,7 +417,7 @@ public final class MailService {
             ItemStack s = m.items.get(i);
             if (s.isEmpty()) continue;
             ItemStack give = s.copy();
-            p.getInventory().add(give); // shrinks 'give' to whatever didn't fit
+            Mail.giveSplit(p, give, false); // normal stacks; 'give' keeps whatever didn't fit
             if (!give.isEmpty()) all = false;
             m.items.set(i, give);
         }

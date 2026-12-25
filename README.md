@@ -17,7 +17,8 @@ pack can still join; `/nimmail` just tells them to update.
 - **Mailbox:** letters on the left, the open letter on the right. Red dot = unread, chest icon = items
   waiting. Buttons: Claim, Reply, Delete, Claim all, Delete read.
 - **Writing:** type a name (suggestions include offline members, Tab to accept), subject and message,
-  then drop up to 9 item stacks into the attachment slots. Items leave your inventory with the letter.
+  then drop items into the 9 attachment slots. Each slot stacks the same item up to **999**; claiming hands them
+  out in normal stacks (overflow stays in the mail). Items leave your inventory with the letter.
   Pressing Back returns anything still in the slots.
 - Claiming puts items in your inventory. If it's full, the rest stays in the letter, nothing is lost.
 - A letter with unclaimed items can't be deleted.

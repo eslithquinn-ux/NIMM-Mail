@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -51,8 +52,8 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         String oldBody = bodyBox != null ? bodyBox.getValue() : "";
         String oldAt = sendAtBox != null ? sendAtBox.getValue() : "";
 
-        int toW = menu.operator ? 172 : 230;
-        toBox = new EditBox(font, leftPos + 60, topPos + 32, toW, 10, Component.translatable("nimm_mail.compose.to"));
+        int toW = menu.operator ? 158 : 216; // field frame ends 8px from the right (or 4px before the All button)
+        toBox = new EditBox(font, leftPos + 72, topPos + 32, toW, 10, Component.translatable("nimm_mail.compose.to"));
         toBox.setMaxLength(menu.operator ? 2000 : 32);
         toBox.setValue(oldTo);
         toBox.setHint(Component.translatable(menu.operator ? "nimm_mail.compose.to_hint_op" : "nimm_mail.compose.to_hint"));
@@ -61,7 +62,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         addRenderableWidget(toBox);
 
         if (menu.operator) {
-            allBtn = addRenderableWidget(new NimmButton(leftPos + 240, topPos + 28, 54, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
+            allBtn = addRenderableWidget(new NimmButton(leftPos + imageWidth - 8 - 54, topPos + 28, 54, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
                 toAll = !toAll;
                 updateAllState();
             }));
@@ -69,36 +70,36 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
             updateAllState();
         }
 
-        subjectBox = new EditBox(font, leftPos + 60, topPos + 52, 230, 10, Component.translatable("nimm_mail.compose.subject"));
+        subjectBox = new EditBox(font, leftPos + 72, topPos + 52, 216, 10, Component.translatable("nimm_mail.compose.subject"));
         subjectBox.setMaxLength(Mail.MAX_SUBJECT);
         subjectBox.setValue(oldSubj);
         style(subjectBox);
         addRenderableWidget(subjectBox);
 
-        bodyBox = new NimmTextArea(font, leftPos + 8, topPos + 68, 278, 34,
+        bodyBox = new NimmTextArea(font, leftPos + 8, topPos + 68, imageWidth - 16, 34,
                 Component.translatable("nimm_mail.compose.body_hint"), Component.translatable("nimm_mail.compose.body"));
         bodyBox.setCharacterLimit(Mail.MAX_BODY);
         bodyBox.setValue(oldBody);
         addRenderableWidget(bodyBox);
 
         {
-            sendAtBox = new EditBox(font, leftPos + 72, topPos + 120, menu.operator ? 122 : 218, 10, Component.translatable("nimm_mail.compose.send_at"));
+            sendAtBox = new EditBox(font, leftPos + 72, topPos + 120, menu.operator ? 124 : 216, 10, Component.translatable("nimm_mail.compose.send_at"));
             sendAtBox.setMaxLength(32);
             sendAtBox.setValue(oldAt);
             sendAtBox.setHint(Component.translatable("nimm_mail.compose.send_at_hint"));
             sendAtBox.setTooltip(Tooltip.create(Component.translatable("nimm_mail.compose.send_at_tooltip")));
             style(sendAtBox);
             addRenderableWidget(sendAtBox);
-            if (menu.operator) repeatBtn = addRenderableWidget(new NimmButton(leftPos + 206, topPos + 116, 88, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
+            if (menu.operator) repeatBtn = addRenderableWidget(new NimmButton(leftPos + imageWidth - 8 - 88, topPos + 116, 88, 16, Component.empty(), NimmButton.Style.GHOST, b -> {
                 repeat = (repeat + 1) % 3;
                 updateRepeat();
             }));
             updateRepeat();
         }
 
-        sendBtn = addRenderableWidget(new NimmButton(leftPos + 178, topPos + ComposeMenu.ATTACH_Y, 56, 18,
+        sendBtn = addRenderableWidget(new NimmButton(leftPos + imageWidth - 8 - 54 - 4 - 54, topPos + ComposeMenu.ATTACH_Y - 3, 54, 24,
                 Component.translatable("nimm_mail.compose.send"), NimmButton.Style.PRIMARY, b -> send()));
-        addRenderableWidget(new NimmButton(leftPos + 238, topPos + ComposeMenu.ATTACH_Y, 56, 18,
+        addRenderableWidget(new NimmButton(leftPos + imageWidth - 8 - 54, topPos + ComposeMenu.ATTACH_Y - 3, 54, 24,
                 Component.translatable("nimm_mail.compose.back"), NimmButton.Style.GHOST, b -> backToInbox()));
 
         setInitialFocus(oldTo.isEmpty() ? toBox : subjectBox.getValue().isEmpty() ? subjectBox : bodyBox);
@@ -267,7 +268,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
         Ui.panel(g, leftPos, topPos, imageWidth, imageHeight);
         Ui.header(g, font, leftPos, topPos, imageWidth, title, null, menu.operator ? "Staff" : null);
-        g.blitSprite(InboxScreen.CREST, leftPos + 5, topPos + 3, 16, 16);
+        g.blitSprite(InboxScreen.CREST, leftPos + Ui.MARGIN, topPos + 3, 16, 16);
         Ui.field(g, toBox.getX(), toBox.getY(), toBox.getWidth(), toBox.getHeight(), toBox.isFocused());
         Ui.field(g, subjectBox.getX(), subjectBox.getY(), subjectBox.getWidth(), subjectBox.getHeight(), subjectBox.isFocused());
         if (sendAtBox != null) Ui.field(g, sendAtBox.getX(), sendAtBox.getY(), sendAtBox.getWidth(), sendAtBox.getHeight(), sendAtBox.isFocused());
@@ -286,12 +287,24 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
     }
 
     @Override
+    protected void renderSlot(GuiGraphics g, net.minecraft.world.inventory.Slot slot) {
+        ItemStack s = slot.getItem();
+        if (s.getCount() < 100) {
+            super.renderSlot(g, slot);
+            return;
+        }
+        // mail slots hold up to 999: draw the count small enough to stay inside the slot
+        g.renderItem(s, slot.x, slot.y, slot.x + slot.y * imageWidth);
+        Ui.itemDecorations(g, font, s, slot.x, slot.y);
+    }
+
+    @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
-        Ui.text(g, font, Component.translatable("nimm_mail.compose.to"), 10, 32, 44, Ui.TEXT_SOFT);
-        Ui.text(g, font, Component.translatable("nimm_mail.compose.subject"), 10, 52, 44, Ui.TEXT_SOFT);
+        Ui.text(g, font, Component.translatable("nimm_mail.compose.to"), 8, 32, 46, Ui.TEXT_SOFT);
+        Ui.text(g, font, Component.translatable("nimm_mail.compose.subject"), 8, 52, 46, Ui.TEXT_SOFT);
         {
-            g.blitSprite(InboxScreen.CLOCK, 10, 120, 9, 9);
-            Ui.text(g, font, Component.translatable("nimm_mail.compose.send_at"), 22, 121, 44, Ui.TEXT_SOFT);
+            g.blitSprite(InboxScreen.CLOCK, 8, 120, 9, 9);
+            Ui.text(g, font, Component.translatable("nimm_mail.compose.send_at"), 20, 121, 46, Ui.TEXT_SOFT);
         }
         g.drawString(font, Component.translatable("nimm_mail.compose.attachments"), 8, ComposeMenu.ATTACH_Y - 13, Ui.MINT, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Ui.TEXT_DIM, false);

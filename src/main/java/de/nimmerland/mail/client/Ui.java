@@ -127,22 +127,46 @@ final class Ui {
         }
     }
 
-    /** Title row (an icon sprite goes at x+5,y+3), plus the wish gradient underline. */
+    /** Outer margin used on every side of every NIMM Mail window. */
+    static final int MARGIN = 8;
+
+    /**
+     * Splits {@code total} pixels into {@code n} widths with {@code gap} between them, so the row fills the
+     * space exactly. Leftover pixels go to matching outer/inner pairs, so the row is mirror-symmetric.
+     */
+    static int[] split(int total, int n, int gap) {
+        int[] w = new int[n];
+        int free = total - gap * (n - 1);
+        java.util.Arrays.fill(w, free / n);
+        int rest = free - (free / n) * n;
+        for (int i = 0; rest > 0 && i <= (n - 1) / 2; i++) {
+            int j = n - 1 - i;
+            if (i == j) { w[i]++; rest--; }
+            else if (rest >= 2) { w[i]++; w[j]++; rest -= 2; }
+        }
+        if (rest > 0) { // odd leftover with an even count: widen the gaps' neighbours in the middle
+            w[n / 2 - 1] += rest / 2 + rest % 2;
+            w[n / 2] += rest / 2;
+        }
+        return w;
+    }
+
+    /** Title row (a 16px icon sprite goes at x+8,y+3), plus the wish gradient underline. */
     static void header(GuiGraphics g, Font font, int x, int y, int w, Component title, String subtitle, String right) {
-        int avail = w - 34;
+        int avail = w - 27 - MARGIN;
         int rightW = 0;
         if (right != null) {
             String r = ellipsize(font, right, avail / 2);
             rightW = font.width(r) + 8;
-            g.drawString(font, r, x + w - 10 - font.width(r), y + 7, TEXT_SOFT, false);
+            g.drawString(font, r, x + w - MARGIN - font.width(r), y + 7, TEXT_SOFT, false);
         }
         String t = ellipsize(font, title.getString(), avail - rightW, title.getStyle());
-        g.drawString(font, Component.literal(t).withStyle(title.getStyle()), x + 24, y + 7, TEXT, false);
+        g.drawString(font, Component.literal(t).withStyle(title.getStyle()), x + 27, y + 7, TEXT, false);
         if (subtitle != null) {
             int left = avail - rightW - font.width(t) - 4;
-            if (left > 12) g.drawString(font, ellipsize(font, subtitle, left), x + 28 + font.width(t), y + 7, TEXT_DIM, false);
+            if (left > 12) g.drawString(font, ellipsize(font, subtitle, left), x + 31 + font.width(t), y + 7, TEXT_DIM, false);
         }
-        wishLine(g, x + 6, y + 20, w - 12, 0x90);
+        wishLine(g, x + MARGIN, y + 20, w - 2 * MARGIN, 0x90);
     }
 
     /** Input field frame drawn behind an unbordered EditBox (pass the EditBox bounds). */
@@ -177,6 +201,21 @@ final class Ui {
             int row = down ? i : 2 - i;
             g.fill(cx - 2 + i, y + row, cx + 3 - i, y + row + 1, color);
         }
+    }
+
+    /** Item decorations whose count always fits the slot: 100-999 is drawn a bit smaller. */
+    static void itemDecorations(GuiGraphics g, Font font, net.minecraft.world.item.ItemStack stack, int x, int y) {
+        if (stack.getCount() < 100) {
+            g.renderItemDecorations(font, stack, x, y);
+            return;
+        }
+        g.renderItemDecorations(font, stack, x, y, ""); // bars etc., no count
+        String c = String.valueOf(stack.getCount());
+        g.pose().pushPose();
+        g.pose().translate(x + 17, y + 17, 200);
+        g.pose().scale(0.75f, 0.75f, 1f);
+        g.drawString(font, c, -font.width(c), -8, 0xFFFFFFFF, true);
+        g.pose().popPose();
     }
 
     // ---------------- text that always fits ----------------
