@@ -3,6 +3,10 @@ package de.nimmerland.mail.client;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Nimmerland "night sky" look: deep indigo glass panels, a soft starfield, and the Wish colours
@@ -125,12 +129,18 @@ final class Ui {
 
     /** Title row (an icon sprite goes at x+5,y+3), plus the wish gradient underline. */
     static void header(GuiGraphics g, Font font, int x, int y, int w, Component title, String subtitle, String right) {
-        g.drawString(font, title, x + 24, y + 7, TEXT, false);
-        if (subtitle != null) {
-            g.drawString(font, subtitle, x + 28 + font.width(title), y + 7, TEXT_DIM, false);
-        }
+        int avail = w - 34;
+        int rightW = 0;
         if (right != null) {
-            g.drawString(font, right, x + w - 10 - font.width(right), y + 7, TEXT_SOFT, false);
+            String r = ellipsize(font, right, avail / 2);
+            rightW = font.width(r) + 8;
+            g.drawString(font, r, x + w - 10 - font.width(r), y + 7, TEXT_SOFT, false);
+        }
+        String t = ellipsize(font, title.getString(), avail - rightW, title.getStyle());
+        g.drawString(font, Component.literal(t).withStyle(title.getStyle()), x + 24, y + 7, TEXT, false);
+        if (subtitle != null) {
+            int left = avail - rightW - font.width(t) - 4;
+            if (left > 12) g.drawString(font, ellipsize(font, subtitle, left), x + 28 + font.width(t), y + 7, TEXT_DIM, false);
         }
         wishLine(g, x + 6, y + 20, w - 12, 0x90);
     }
@@ -160,4 +170,99 @@ final class Ui {
         String m = "One World. One Community. Endless Stories.";
         g.drawString(font, m, centerX - font.width(m) / 2, y, 0x99B3ADD6, false);
     }
+
+    /** Small 5px scroll triangle drawn with fills (no font glyph needed). */
+    static void arrow(GuiGraphics g, int cx, int y, boolean down, int color) {
+        for (int i = 0; i < 3; i++) {
+            int row = down ? i : 2 - i;
+            g.fill(cx - 2 + i, y + row, cx + 3 - i, y + row + 1, color);
+        }
+    }
+
+    // ---------------- text that always fits ----------------
+    // Everything here measures with font.width(String/Component) and does its own breaking, so it does
+    // not depend on the vanilla line splitter (which other client mods are known to replace).
+
+    static int width(Font font, String s, Style style) {
+        return style == Style.EMPTY ? font.width(s) : font.width(Component.literal(s).withStyle(style));
+    }
+
+    /** Shortens {@code s} with a trailing "…" so it is at most {@code maxW} pixels wide. */
+    static String ellipsize(Font font, String s, int maxW, Style style) {
+        if (s == null) return "";
+        if (width(font, s, style) <= maxW) return s;
+        int end = s.length();
+        while (end > 0) {
+            end = s.offsetByCodePoints(end, -1);
+            String cand = s.substring(0, end).stripTrailing() + "…";
+            if (width(font, cand, style) <= maxW) return cand;
+        }
+        return "";
+    }
+
+    static String ellipsize(Font font, String s, int maxW) {
+        return ellipsize(font, s, maxW, Style.EMPTY);
+    }
+
+    /** Draws one line, cut with "…" if it would be wider than {@code maxW}. */
+    static void text(GuiGraphics g, Font font, String s, int x, int y, int maxW, int color) {
+        g.drawString(font, ellipsize(font, s, maxW), x, y, color, false);
+    }
+
+    static void text(GuiGraphics g, Font font, Component c, int x, int y, int maxW, int color) {
+        g.drawString(font, Component.literal(ellipsize(font, c.getString(), maxW, c.getStyle())).withStyle(c.getStyle()),
+                x, y, color, false);
+    }
+
+    /** Right-aligned single line ending at {@code rightX}. */
+    static void textRight(GuiGraphics g, Font font, String s, int rightX, int y, int maxW, int color) {
+        String t = ellipsize(font, s, maxW);
+        g.drawString(font, t, rightX - font.width(t), y, color, false);
+    }
+
+    /** Word-wraps text (keeping line breaks) so no line is wider than {@code maxW}; over-long words are split. */
+    static List<String> wrap(Font font, String text, int maxW) {
+        List<String> out = new ArrayList<>();
+        maxW = Math.max(maxW, 8);
+        for (String para : text.replace("\r", "").replace('\t', ' ').split("\n", -1)) {
+            StringBuilder line = new StringBuilder();
+            for (String word : para.split(" ", -1)) {
+                String cand = line.isEmpty() ? word : line + " " + word;
+                if (font.width(cand) <= maxW) {
+                    line.setLength(0);
+                    line.append(cand);
+                    continue;
+                }
+                if (!line.isEmpty()) {
+                    out.add(line.toString());
+                    line.setLength(0);
+                }
+                String rest = word;
+                while (font.width(rest) > maxW) {
+                    int cut = rest.offsetByCodePoints(0, 1);
+                    while (cut < rest.length()) {
+                        int next = rest.offsetByCodePoints(cut, 1);
+                        if (font.width(rest.substring(0, next)) > maxW) break;
+                        cut = next;
+                    }
+                    out.add(rest.substring(0, cut));
+                    rest = rest.substring(cut);
+                }
+                line.append(rest);
+            }
+            out.add(line.toString());
+        }
+        return out;
+    }
+
+    /** Centred, word-wrapped text block; returns the height it used. */
+    static int centered(GuiGraphics g, Font font, Component c, int centerX, int y, int maxW, int color) {
+        List<String> lines = wrap(font, c.getString(), maxW);
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i);
+            g.drawString(font, l, centerX - font.width(l) / 2, y + i * 10, color, false);
+        }
+        return lines.size() * 10;
+    }
 }
+

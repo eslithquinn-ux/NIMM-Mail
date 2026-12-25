@@ -6,7 +6,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
@@ -174,7 +173,7 @@ public class InboxScreen extends Screen {
         int x = left + LIST_X, y0 = top + LIST_Y;
         if (mails.isEmpty()) {
             g.blitSprite(LETTER_OPEN, x + LIST_W / 2 - 8, y0 + 24, 16, 16);
-            g.drawCenteredString(font, Component.translatable("nimm_mail.inbox.empty"), x + LIST_W / 2, y0 + 46, Ui.TEXT_SOFT);
+            Ui.centered(g, font, Component.translatable("nimm_mail.inbox.empty"), x + LIST_W / 2, y0 + 46, LIST_W - 12, Ui.TEXT_SOFT);
             return;
         }
         int rows = listRows();
@@ -218,33 +217,34 @@ public class InboxScreen extends Screen {
         Mail m = selected();
         int x = left + DETAIL_X, w = W - DETAIL_X - 8;
         if (m == null) {
-            g.drawCenteredString(font, Component.translatable("nimm_mail.inbox.pick"), x + w / 2, top + H / 2 - 10, Ui.TEXT_DIM);
+            Ui.centered(g, font, Component.translatable("nimm_mail.inbox.pick"), x + w / 2, top + H / 2 - 10, w - 8, Ui.TEXT_DIM);
             return;
         }
         int y = top + HEADER + 6;
         g.blitSprite(icon(m), x, y, 16, 16);
         int nameColor = m.broadcast ? (m.sender == null ? Ui.BLUE : Ui.LAVENDER) : Ui.TEXT;
-        g.drawString(font, m.senderName, x + 20, y, nameColor, false);
-        g.drawString(font, DATE.format(new Date(m.sentAt)), x + 20, y + 9, Ui.TEXT_DIM, false);
+        int pillW = 0;
         if (m.broadcast) {
-            Ui.pill(g, font, x + w, y + 1, m.sender == null ? "SERVER" : "STAFF", m.sender == null ? Ui.BLUE : Ui.LAVENDER);
+            pillW = Ui.pill(g, font, x + w, y + 1, m.sender == null ? "SERVER" : "STAFF", m.sender == null ? Ui.BLUE : Ui.LAVENDER) + 4;
         }
-        g.drawString(font, Component.literal(trim(m.subject, w)).withStyle(ChatFormatting.BOLD), x, y + 24, Ui.TEXT, false);
+        Ui.text(g, font, m.senderName, x + 20, y, w - 20 - pillW, nameColor);
+        Ui.text(g, font, DATE.format(new Date(m.sentAt)), x + 20, y + 9, w - 20, Ui.TEXT_DIM);
+        Ui.text(g, font, Component.literal(m.subject).withStyle(ChatFormatting.BOLD), x, y + 24, w, Ui.TEXT);
         Ui.wishLine(g, x, y + 35, w, 0x60);
 
         int bodyTop = y + 40;
         int bodyBottom = top + H - 84;
-        List<FormattedCharSequence> lines = new ArrayList<>();
-        for (String para : m.body.isEmpty() ? new String[]{"…"} : m.body.split("\n", -1)) {
-            lines.addAll(para.isEmpty() ? List.of(FormattedCharSequence.EMPTY) : font.split(Component.literal(para), w - 4));
-        }
+        List<String> lines = bodyLines(m, w - 10);
         int visible = (bodyBottom - bodyTop) / 10;
         bodyScroll = Mth.clamp(bodyScroll, 0, Math.max(0, lines.size() - visible));
+        // clip to the letter area so nothing can ever spill outside the window
+        g.enableScissor(x, bodyTop, x + w, bodyBottom);
         for (int i = 0; i < visible && bodyScroll + i < lines.size(); i++) {
             g.drawString(font, lines.get(bodyScroll + i), x, bodyTop + i * 10, Ui.TEXT_SOFT, false);
         }
+        g.disableScissor();
         if (lines.size() > visible) {
-            g.drawString(font, bodyScroll + visible < lines.size() ? "▾" : "▴", x + w - 6, bodyBottom - 9, Ui.LAVENDER, false);
+            Ui.arrow(g, x + w - 6, bodyBottom - 6, bodyScroll + visible < lines.size(), Ui.LAVENDER);
         }
 
         int iy = top + H - 70;
@@ -272,8 +272,21 @@ public class InboxScreen extends Screen {
     }
 
     private String trim(String s, int px) {
-        if (font.width(s) <= px) return s;
-        return font.plainSubstrByWidth(s, px - font.width("…")) + "…";
+        return Ui.ellipsize(font, s, px);
+    }
+
+    private Mail wrappedFor;
+    private int wrappedWidth;
+    private List<String> wrapped = List.of();
+
+    /** Wrapped letter body, cached per letter so it is not re-measured every frame. */
+    private List<String> bodyLines(Mail m, int width) {
+        if (m != wrappedFor || width != wrappedWidth) {
+            wrappedFor = m;
+            wrappedWidth = width;
+            wrapped = Ui.wrap(font, m.body.isEmpty() ? "…" : m.body, width);
+        }
+        return wrapped;
     }
 
     // ---------------- input ----------------

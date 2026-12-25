@@ -86,7 +86,7 @@ public class ScheduledScreen extends Screen {
         int x = left + 16;
         if (entries.isEmpty()) {
             g.blitSprite(InboxScreen.LETTER_OPEN, left + W / 2 - 8, top + H / 2 - 30, 16, 16);
-            g.drawCenteredString(font, Component.translatable("nimm_mail.scheduled.empty"), left + W / 2, top + H / 2 - 8, Ui.TEXT_SOFT);
+            Ui.centered(g, font, Component.translatable("nimm_mail.scheduled.empty"), left + W / 2, top + H / 2 - 8, W - 40, Ui.TEXT_SOFT);
             return;
         }
         long now = System.currentTimeMillis();
@@ -95,19 +95,22 @@ public class ScheduledScreen extends Screen {
             Payloads.ScheduledInfo e = entries.get(scroll + i);
             int y = top + LIST_Y + i * ROW_H;
             String rep = switch (e.repeat()) {
-                case ScheduledMail.DAILY -> "  ↻ daily";
-                case ScheduledMail.WEEKLY -> "  ↻ weekly";
+                case ScheduledMail.DAILY -> "  · daily";
+                case ScheduledMail.WEEKLY -> "  · weekly";
                 default -> "";
             };
-            g.drawString(font, DATE.format(new Date(e.nextAt())), x, y + 4, Ui.TEXT, false);
-            int dw = font.width(DATE.format(new Date(e.nextAt())));
-            g.drawString(font, rep, x + dw, y + 4, Ui.LAVENDER, false);
+            int rowRight = left + W - 72;
             String until = ComposeScreen.untilText(e.nextAt() - now);
-            g.drawString(font, until, left + W - 72 - font.width(until), y + 4, Ui.BLUE, false);
-            g.drawString(font, font.plainSubstrByWidth(e.subject(), 150), x, y + 14, Ui.TEXT_SOFT, false);
-            g.drawString(font, font.plainSubstrByWidth("To " + e.targets() + " · by " + e.creator(), 150), x, y + 23, Ui.TEXT_DIM, false);
+            int untilW = Math.min(font.width(until), 70);
+            Ui.textRight(g, font, until, rowRight, y + 4, 70, Ui.BLUE);
+            String date = Ui.ellipsize(font, DATE.format(new Date(e.nextAt())), rowRight - untilW - 6 - x);
+            g.drawString(font, date, x, y + 4, Ui.TEXT, false);
+            int dw = font.width(date);
+            Ui.text(g, font, rep, x + dw, y + 4, rowRight - untilW - 6 - x - dw, Ui.LAVENDER);
+            Ui.text(g, font, e.subject(), x, y + 14, 150, Ui.TEXT_SOFT);
+            Ui.text(g, font, "To " + e.targets() + " · by " + e.creator(), x, y + 23, 150, Ui.TEXT_DIM);
             for (int k = 0; k < e.items().size(); k++) {
-                int ix = x + 160 + k * 12, iy = y + 16;
+                int ix = x + 156 + k * 11, iy = y + 16;
                 g.pose().pushPose();
                 g.pose().translate(ix, iy, 0);
                 g.pose().scale(0.75f, 0.75f, 1f);

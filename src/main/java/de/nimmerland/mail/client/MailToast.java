@@ -19,8 +19,7 @@ public class MailToast implements Toast {
 
     public MailToast(String from, String subject, int unread) {
         this.title = Component.translatable("nimm_mail.toast.title", from);
-        String s = subject.length() > 26 ? subject.substring(0, 25) + "…" : subject;
-        this.line = Component.literal(s);
+        this.line = Component.literal(subject);
     }
 
     @Override
@@ -37,8 +36,9 @@ public class MailToast implements Toast {
         Ui.wishLine(g, 4, h - 2, w - 8, 0xB0);
         g.blitSprite(InboxScreen.LETTER, 8, 8, 16, 16);
         g.blitSprite(InboxScreen.SPARKLE, 20, 5, 7, 7);
-        g.drawString(toasts.getMinecraft().font, title, 30, 7, Ui.LAVENDER, false);
-        g.drawString(toasts.getMinecraft().font, line, 30, 18, Ui.TEXT, false);
+        var font = toasts.getMinecraft().font;
+        Ui.text(g, font, title, 30, 7, w - 36, Ui.LAVENDER);
+        Ui.text(g, font, line, 30, 18, w - 36, Ui.TEXT);
         return time >= SHOW_MS * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
     }
 }

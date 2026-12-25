@@ -40,7 +40,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         titleLabelX = 7;
         titleLabelY = 7;
         inventoryLabelX = ComposeMenu.INV_X;
-        inventoryLabelY = ComposeMenu.INV_Y - 10;
+        inventoryLabelY = ComposeMenu.INV_Y - 9;
     }
 
     @Override
@@ -287,11 +287,11 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
-        g.drawString(font, Component.translatable("nimm_mail.compose.to"), 10, 32, Ui.TEXT_SOFT, false);
-        g.drawString(font, Component.translatable("nimm_mail.compose.subject"), 10, 52, Ui.TEXT_SOFT, false);
+        Ui.text(g, font, Component.translatable("nimm_mail.compose.to"), 10, 32, 44, Ui.TEXT_SOFT);
+        Ui.text(g, font, Component.translatable("nimm_mail.compose.subject"), 10, 52, 44, Ui.TEXT_SOFT);
         {
             g.blitSprite(InboxScreen.CLOCK, 10, 120, 9, 9);
-            g.drawString(font, Component.translatable("nimm_mail.compose.send_at"), 22, 121, Ui.TEXT_SOFT, false);
+            Ui.text(g, font, Component.translatable("nimm_mail.compose.send_at"), 22, 121, 44, Ui.TEXT_SOFT);
         }
         g.drawString(font, Component.translatable("nimm_mail.compose.attachments"), 8, ComposeMenu.ATTACH_Y - 13, Ui.MINT, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Ui.TEXT_DIM, false);
@@ -304,11 +304,11 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
         else if (toAll) hint = Component.translatable("nimm_mail.compose.hint_all", menu.knownNames.size());
         else if (menu.operator && recipients().size() > 1) hint = Component.translatable("nimm_mail.compose.hint_many", recipients().size());
         else hint = Component.translatable("nimm_mail.compose.hint_player");
-        g.drawString(font, hint, 8, ComposeMenu.ATTACH_Y + 24, at < 0 ? Ui.ROSE : at > 0 ? Ui.LAVENDER : Ui.TEXT_DIM, false);
+        Ui.text(g, font, hint, 8, ComposeMenu.ATTACH_Y + 22, imageWidth - 16, at < 0 ? Ui.ROSE : at > 0 ? Ui.LAVENDER : Ui.TEXT_DIM);
 
         if (!status.isEmpty()) {
-            String s = font.plainSubstrByWidth(status, 200);
-            g.drawString(font, s, imageWidth - 8 - font.width(s), ComposeMenu.ATTACH_Y - 13, statusOk ? Ui.MINT : Ui.ROSE, false);
+            int labelW = font.width(Component.translatable("nimm_mail.compose.attachments")) + 12;
+            Ui.textRight(g, font, status, imageWidth - 8, ComposeMenu.ATTACH_Y - 13, imageWidth - 16 - labelW, statusOk ? Ui.MINT : Ui.ROSE);
         }
     }
 
@@ -333,7 +333,7 @@ public class ComposeScreen extends AbstractContainerScreen<ComposeMenu> {
             int ry = y + 1 + i * 11;
             boolean hover = mx >= x && mx < x + w && my >= ry && my < ry + 11;
             if (hover || i == 0) Ui.round(g, x - 2, ry, w + 4, 11, Ui.CARD_SELECTED);
-            g.drawString(font, suggestions.get(i), x + 2, ry + 2, i == 0 ? Ui.TEXT : Ui.TEXT_SOFT, false);
+            Ui.text(g, font, suggestions.get(i), x + 2, ry + 2, w - (i == 0 ? font.width("Tab") + 8 : 4), i == 0 ? Ui.TEXT : Ui.TEXT_SOFT);
         }
         g.drawString(font, "Tab", x + w - font.width("Tab"), y + 3, Ui.TEXT_DIM, false);
         g.pose().popPose();

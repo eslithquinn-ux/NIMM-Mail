@@ -49,7 +49,7 @@ public class NimmButton extends Button {
             textColor = 0xFF161233;
         }
         Component msg = getMessage();
-        String s = font.plainSubstrByWidth(msg.getString(), w - 6);
+        String s = Ui.ellipsize(font, msg.getString(), w - 6);
         g.drawString(font, s, x + (w - font.width(s)) / 2, y + (h - 8) / 2 + 1, textColor, false);
     }
 }
