@@ -14,13 +14,17 @@ pack can still join; `/nimmail` just tells them to update.
 | `/nimmail send [player]` | Write a letter (optionally to that player) |
 | `/nimmail scheduled` | Your letters waiting to go out |
 
-- **Mailbox:** letters on the left, the open letter on the right. Red dot = unread, chest icon = items
-  waiting. Buttons: Claim, Reply, Delete, Claim all, Delete read.
+- **Mailbox:** letters on the left, the open letter on the right. A sparkle marks unread letters, a parcel
+  icon means items are waiting, and STAFF / SERVER letters wear a matching tag. Buttons: Claim, Reply, Delete
+  for the open letter; New mail, Claim all, Clear read, Scheduled and Done along the bottom.
+- Long letters wrap and scroll (mouse wheel). Long names and subjects end in "…" instead of
+  spilling out of the window.
 - **Writing:** type a name (suggestions include offline members, Tab to accept), subject and message,
   then drop items into the 9 attachment slots. Each slot stacks the same item up to **999**; claiming hands them
   out in normal stacks (overflow stays in the mail). Items leave your inventory with the letter.
   Pressing Back returns anything still in the slots.
-- Claiming puts items in your inventory. If it's full, the rest stays in the letter, nothing is lost.
+- Claiming puts items in your inventory in normal stacks (a 999 slot becomes 15 × 64 + 39). If your
+  inventory is full, the rest stays in the letter, nothing is lost.
 - A letter with unclaimed items can't be deleted.
 - **Send later:** fill in *Send at* (e.g. `24.12. 18:00` or `+2h`, your own time zone) to schedule a
   letter to one person, like a birthday gift. Items wait safely inside the letter until it goes out.
@@ -72,9 +76,29 @@ pack can still join; `/nimmail` just tells them to update.
 - Known players come from everyone who logs in plus the existing `playerdata/` files on first start,
   so members who haven't been online since the mod was added can still be mailed.
 - Attached items live in a server-side container while you write, so the client can never create items.
-  Closing the screen or disconnecting returns them. If an item's mod is removed later, only that stack
-  is dropped from the letter.
+  Closing the screen returns them in normal stacks (disconnecting drops them at your feet). If an item's
+  mod is removed later, only that stack is dropped from the letter.
+- Stacks above 99 are saved with their count stored beside the item (vanilla's item format stops at 99),
+  so a 999 slot survives restarts.
 - All packet handling is wrapped so a bad packet is logged instead of crashing the server.
+
+## Performance
+
+- The server only does work when someone sends, opens or claims mail. Scheduled mail is checked once
+  every 5 seconds (100 ticks) with a quick time comparison per pending letter.
+- No mixins, no per-tick packets. The inbox syncs only the newest `inboxSyncLimit` letters.
+- The client wraps a letter once when you open it and reuses that, so the UI doesn't re-measure text every frame.
+
+## Changelog
+
+- **0.4.0-alpha** – Symmetric, centred layout (same 8px margin on every side, button rows fill the width
+  exactly, centred inventory, aligned compose fields). Attachment slots stack up to 999 of the same item;
+  claiming, cancelling and closing give normal stacks back.
+- **0.3.1-alpha** – Text always fits: NIMM Mail wraps letters itself, clips the letter area, and shortens
+  long names, subjects, pop-ups and buttons with "…".
+- **0.3.0-alpha** – Players can schedule one-off letters to one person (max 5 pending).
+- **0.2.0-alpha** – Celestial Nimmerland UI with Wish colours and custom pixel sprites.
+- **0.1.0-alpha** – First release: UI mailbox, offline delivery, operator mass and scheduled mail.
 
 ## Build
 
