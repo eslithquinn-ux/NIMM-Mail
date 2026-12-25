@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/main/resources/nimm_mail_icon.png" alt="NIMM Mail icon" width="128">
+</p>
+
 # NIMM Mail
 
 Send letters and items to anyone on the server, online or offline. No mailbox block needed.
